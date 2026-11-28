@@ -13,8 +13,30 @@ resource "azurerm_subnet" "this" {
 }
 
 resource "azurerm_subnet" "data" {
-  name                 = "${var.student_id}-${var.project}-data-subnet"   # samme mønster som subnettet som står der
+  name                 = "${var.student_id}-${var.project}-data-subnet" # samme mønster som subnettet som står der
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.this.name
-  address_prefixes     = ["10.0.2.0/24"]           # ledig blokk i 10.0.0.0/16
+  address_prefixes     = ["10.0.2.0/24"] # ledig blokk i 10.0.0.0/16
+}
+
+resource "azurerm_network_security_group" "this" {
+  name                = "${var.project}-nsg"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+
+  security_rule {
+    name                       = "ssh"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_address_prefix      = var.ssh_source_prefix
+    destination_port_range     = "22"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "this" {
+  subnet_id                 = azurerm_subnet.this.id
+  network_security_group_id = azurerm_network_security_group.this.id
 }
